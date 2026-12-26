@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediaHub — Sign in</title>
+  <style>
+    :root {
+      --bg: #171421;
+      --bg-deep: #100f16;
+      --surface: #242031;
+      --surface-2: #2b2638;
+      --border: rgba(255, 255, 255, 0.16);
+      --orange: #ff7043;
+      --coral: #ff3d75;
+      --purple: #b84de8;
+      --text: #ffffff;
+      --muted: #a7a0b5;
+      --ok: #35d07f;
+      --brand-grad: linear-gradient(120deg, #ff7043 0%, #ff3d75 55%, #b84de8 100%);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 18% 12%, #2b1c30 0%, var(--bg) 50%, var(--bg-deep) 100%);
+      overflow-x: hidden;
+    }
+
+    .scene {
+      position: relative;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 36px 18px;
+      overflow: hidden;
+    }
+
+    .glow {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(80px);
+    }
+    .glow-a { width: 420px; height: 420px; top: -110px; left: -90px; background: rgba(255, 112, 67, 0.18); }
+    .glow-b { width: 480px; height: 480px; bottom: -140px; right: -120px; background: rgba(184, 77, 232, 0.2); }
+    .glow-c { width: 260px; height: 260px; top: 30%; right: 10%; background: rgba(255, 61, 117, 0.14); }
+
+    .stage {
+      position: relative;
+      width: min(100%, 420px);
+    }
+
+    .sphere {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .sphere-lg {
+      width: 168px;
+      height: 168px;
+      top: -66px;
+      right: -56px;
+      background: radial-gradient(circle at 32% 30%, #ffb28a 0%, #ff7043 40%, #ff3d75 72%, #4a1842 100%);
+      box-shadow: 0 0 42px rgba(255, 112, 67, 0.35);
+    }
+    .sphere-bl {
+      width: 152px;
+      height: 152px;
+      bottom: -22px;
+      left: -58px;
+      background: radial-gradient(circle at 34% 32%, #e1a8ff 0%, #b84de8 52%, #3e1854 100%);
+      filter: blur(6px);
+      box-shadow: 0 0 42px rgba(184, 77, 232, 0.35);
+    }
+    .sphere-sm {
+      width: 68px;
+      height: 68px;
+      right: -116px;
+      bottom: 160px;
+      background: radial-gradient(circle at 32% 30%, #ff9db9 0%, #ff3d75 48%, #b84de8 80%, #24172e 100%);
+      box-shadow: 0 0 36px rgba(255, 61, 117, 0.32);
+    }
+
+    @media (max-width: 640px) {
+      .sphere-sm { display: none; }
+      .sphere-lg { right: -30px; top: -54px; width: 140px; height: 140px; }
+      .sphere-bl { left: -34px; bottom: -26px; width: 130px; height: 130px; }
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      padding: 40px 34px 36px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(36, 32, 49, 0.76), rgba(16, 15, 22, 0.66));
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55), 0 0 40px -12px rgba(255, 61, 117, 0.16);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--brand-grad);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 16px rgba(255, 61, 117, 0.35);
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .brand-name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrap input {
+      width: 100%;
+      height: 44px;
+      padding: 0 42px 0 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(43, 38, 56, 0.56);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
+    }
+    .input-wrap input::placeholder { color: rgba(167, 160, 181, 0.72); }
+    .input-wrap input:focus {
+      border-color: var(--orange);
+      background: rgba(43, 38, 56, 0.92);
+      box-shadow: 0 0 14px -2px rgba(255, 112, 67, 0.28);
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px;
+      display: grid;
+      place-items: center;
+    }
+
+    .row-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 4px 0 20px;
+      font-size: 12.5px;
+    }
+    .remember {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .remember input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--coral);
+    }
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--orange);
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .msg {
+      display: none;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
+    .msg.error {
+      display: block;
+      background: rgba(255, 61, 117, 0.16);
+      border: 1px solid rgba(255, 61, 117, 0.45);
+      color: #ffd0dc;
+    }
+    .msg.ok {
+      display: block;
+      background: rgba(53, 208, 127, 0.14);
+      border: 1px solid rgba(53, 208, 127, 0.42);
+      color: #c8f7dc;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: var(--brand-grad);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 61, 117, 0.28);
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.65; cursor: default; }
+
+    .btn-guest {
+      width: 100%;
+      height: 44px;
+      margin-top: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(43, 38, 56, 0.56);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .footer button {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      margin-left: 4px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+  <div class="glow glow-c"></div>
+
+  <main class="scene">
+    <div class="stage">
+      <div class="sphere sphere-lg"></div>
+      <div class="sphere sphere-bl"></div>
+      <div class="sphere sphere-sm"></div>
+
+      <section class="card">
+        <div class="brand">
+          <div class="brand-mark">M</div>
+          <span class="brand-name">MediaHub</span>
+        </div>
+
+        <h1 id="title">Welcome back</h1>
+        <p class="subtitle" id="subtitle">Sign in to continue</p>
+
+        <form id="authForm">
+          <div class="field hidden" id="nameField">
+            <label for="fullName">Full name</label>
+            <div class="input-wrap">
+              <input id="fullName" type="text" placeholder="Enter your full name" autocomplete="name" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="email">Email address</label>
+            <div class="input-wrap">
+              <input id="email" type="email" placeholder="Enter your email" autocomplete="email" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+              <button class="eye-btn" type="button" id="togglePwd" aria-label="Toggle password visibility">👁</button>
+            </div>
+          </div>
+
+          <div class="row-meta" id="loginMeta">
+            <label class="remember">
+              <input type="checkbox" id="rememberMe" />
+              <span>Remember me</span>
+            </label>
+            <button class="link-btn" type="button" id="forgotBtn">Forgot password?</button>
+          </div>
+
+          <div class="msg" id="msgBox"></div>
+
+          <button class="btn-primary" type="submit" id="submitBtn">Sign in</button>
+          <button class="btn-guest" type="button" id="guestBtn">Continue as Guest</button>
+        </form>
+
+        <div class="footer">
+          <span id="switchHint">New here?</span>
+          <button type="button" id="switchBtn">Create account</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('authForm');
+    const title = document.getElementById('title');
+    const subtitle = document.getElementById('subtitle');
+    const nameField = document.getElementById('nameField');
+    const loginMeta = document.getElementById('loginMeta');
+    const submitBtn = document.getElementById('submitBtn');
+    const guestBtn = document.getElementById('guestBtn');
+    const switchHint = document.getElementById('switchHint');
+    const switchBtn = document.getElementById('switchBtn');
+    const msgBox = document.getElementById('msgBox');
+    const passwordInput = document.getElementById('password');
+    const togglePwd = document.getElementById('togglePwd');
+    const forgotBtn = document.getElementById('forgotBtn');
+
+    let isSignup = false;
+
+    function showMessage(text, kind = 'error') {
+      msgBox.className = 'msg ' + kind;
+      msgBox.textContent = text;
+    }
+
+    function clearMessage() {
+      msgBox.className = 'msg';
+      msgBox.textContent = '';
+    }
+
+    togglePwd.addEventListener('click', () => {
+      passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+    });
+
+    switchBtn.addEventListener('click', () => {
+      isSignup = !isSignup;
+      clearMessage();
+      nameField.classList.toggle('hidden', !isSignup);
+      loginMeta.classList.toggle('hidden', isSignup);
+      guestBtn.classList.toggle('hidden', isSignup);
+      title.textContent = isSignup ? 'Create account' : 'Welcome back';
+      subtitle.textContent = isSignup ? 'Join MediaHub to get started' : 'Sign in to continue';
+      submitBtn.textContent = isSignup ? 'Create account' : 'Sign in';
+      switchHint.textContent = isSignup ? 'Already have an account?' : 'New here?';
+      switchBtn.textContent = isSignup ? 'Sign in' : 'Create account';
+    });
+
+    forgotBtn.addEventListener('click', async () => {
+      clearMessage();
+      const email = document.getElementById('email').value.trim();
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      showMessage(data.message || 'Check your email address.', res.ok ? 'ok' : 'error');
+    });
+
+    guestBtn.addEventListener('click', async () => {
+      clearMessage();
+      const res = await fetch('/api/auth/guest', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return showMessage(data.message || 'Guest access unavailable.');
+      localStorage.setItem('mediahub_token', data.token);
+      localStorage.setItem('mediahub_user', JSON.stringify(data.user));
+      showMessage(`Signed in as ${data.user.name} (${data.user.role}) — ready for Learning Center.`, 'ok');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearMessage();
+      submitBtn.disabled = true;
+
+      const email = document.getElementById('email').value.trim();
+      const password = passwordInput.value;
+      const fullName = document.getElementById('fullName').value.trim();
+      const rememberMe = document.getElementById('rememberMe').checked;
+
+      try {
+        const endpoint = isSignup ? '/api/auth/register' : '/api/auth/login';
+        const payload = isSignup
+          ? { fullName, email, password }
+          : { email, password, rememberMe };
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          showMessage(data.message || 'Authentication failed.');
+        } else {
+          localStorage.setItem('mediahub_token', data.token);
+          localStorage.setItem('mediahub_user', JSON.stringify(data.user));
+          showMessage(
+            `Welcome, ${data.user.name}! Role: ${data.user.role} · Department: ${data.user.team}`,
+            'ok'
+          );
+        }
+      } catch {
+        showMessage('Could not reach the backend server.');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

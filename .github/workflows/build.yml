@@ -1,0 +1,153 @@
+name: Build Android and Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # The repo keeps lib/, assets/ and this workflow; the platform folders are
+      # generated here so they always match the Flutter version in use.
+      - name: Generate the platform folders
+        run: flutter create --platforms=android,windows --project-name media_hub --org com.mediahub .
+
+      # flutter create only puts INTERNET in the debug and profile manifests, so
+      # a release build has no network at all: the Profile update check fails on
+      # a real phone while it works in the browser. Add it to the release
+      # manifest, and fail loudly if the generated file stops looking the way
+      # this step expects.
+      - name: Allow the release build to use the network
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' "$MANIFEST" || \
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$MANIFEST"
+          if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
+            echo "INTERNET permission is still missing from $MANIFEST" >&2
+            exit 1
+          fi
+          echo "release manifest allows the network"
+
+      # flutter create writes a widget test for its own counter app; this project
+      # has no such widget, and the analyzer would fail on it.
+      - name: Drop the generated sample test
+        run: rm -rf test
+
+      # flutter create writes its own launcher icons; the real mark is kept in
+      # icons/ so it survives regeneration. The adaptive (anydpi-v26) variant is
+      # removed on purpose: the artwork carries its own rounded corners and an
+      # adaptive mask would crop the clapperboard and the pen.
+      - name: Apply the app icon
+        run: |
+          cp -r icons/launcher/res/. android/app/src/main/res/
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      # The build number is baked into the app so a copy can tell whether a
+      # newer release exists; the release is tagged with the same number.
+      - name: Build the APK
+        run: flutter build apk --release --dart-define=BUILD_NUMBER=${{ github.run_number }}
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: media-hub-android
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate the platform folders
+        run: flutter create --platforms=android,windows --project-name media_hub --org com.mediahub .
+
+      # The exe and its shortcut take their icon from
+      # windows/runner/resources/app_icon.ico, which flutter create fills with
+      # the Flutter mark.
+      - name: Apply the app icon
+        run: |
+          Copy-Item -Path icons/launcher/res/* -Destination android/app/src/main/res/ -Recurse -Force
+          Remove-Item -Recurse -Force android/app/src/main/res/mipmap-anydpi-v26 -ErrorAction SilentlyContinue
+          Copy-Item -Path icons/launcher/app_icon.ico -Destination windows/runner/resources/app_icon.ico -Force
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Build the Windows app
+        run: flutter build windows --release --dart-define=BUILD_NUMBER=${{ github.run_number }}
+
+      - name: Zip the Windows build
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path build/windows -Recurse -Filter media_hub.exe | Select-Object -First 1
+          if (-not $exe) { throw "media_hub.exe was not built" }
+          Write-Host "Packaging $($exe.DirectoryName)"
+          Compress-Archive -Path "$($exe.DirectoryName)/*" -DestinationPath media-hub-windows.zip
+
+      - name: Upload the Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: media-hub-windows
+          path: media-hub-windows.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Collect the files
+        run: |
+          mv dist/media-hub-android/app-release.apk dist/media-hub-android.apk
+          mv dist/media-hub-windows/media-hub-windows.zip dist/media-hub-windows.zip
+          ls -l dist
+
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-${{ github.run_number }}
+          name: Media Hub 1.0.0 (build ${{ github.run_number }})
+          make_latest: true
+          body: |
+            Media Hub for Android and Windows, built from `main`.
+
+            - `media-hub-android.apk` for Android phones and tablets
+            - `media-hub-windows.zip`: unzip it and run `media_hub.exe` on Windows 10 or 11
+          files: |
+            dist/media-hub-android.apk
+            dist/media-hub-windows.zip
