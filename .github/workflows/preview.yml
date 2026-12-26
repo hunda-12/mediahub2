@@ -33,10 +33,23 @@ jobs:
         run: rm -rf test
       - name: Apply the app icon
         run: |
-          cp -r icons/launcher/res/. android/app/src/main/res/
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          cp icons/web/favicon.png web/favicon.png
-          cp icons/web/Icon-192.png icons/web/Icon-512.png icons/web/Icon-maskable-192.png icons/web/Icon-maskable-512.png web/icons/
+          if [ -d icons/launcher/res ]; then
+            cp -r icons/launcher/res/. android/app/src/main/res/
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          fi
+          if [ -f icons/web/favicon.png ]; then
+            cp icons/web/favicon.png web/favicon.png
+          else
+            echo "icons/web/favicon.png not found; keeping generated Flutter favicon"
+          fi
+          if [ -d icons/web ]; then
+            mkdir -p web/icons
+            for icon in Icon-192.png Icon-512.png Icon-maskable-192.png Icon-maskable-512.png; do
+              if [ -f "icons/web/$icon" ]; then
+                cp "icons/web/$icon" "web/icons/$icon"
+              fi
+            done
+          fi
       - run: flutter pub get
       - run: flutter build web --release --base-href /mediahub2/
       - uses: actions/upload-pages-artifact@v3
