@@ -488,13 +488,21 @@ class AppState extends ChangeNotifier {
     go(user!.role == 'guest' ? '/course' : '/home');
   }
 
+  bool _isConnectionError(String? err) =>
+      err != null && err.startsWith('Cannot connect to the backend server');
+
   /// Authenticates against the ASP.NET Core SQLite database.
+  /// When hosted statically without a reachable backend (e.g. GitHub Pages),
+  /// falls back seamlessly to the local in-app roster authentication.
   Future<String?> authenticateAsync(
     String identifier,
     String password, {
     bool remember = false,
   }) async {
     final res = await api.login(identifier.trim(), password, rememberMe: remember);
+    if (_isConnectionError(res.error)) {
+      return authenticate(identifier, password, remember: remember);
+    }
     if (res.error != null || res.user == null) {
       return res.error ?? 'Invalid email or password.';
     }
@@ -515,6 +523,9 @@ class AppState extends ChangeNotifier {
     String password,
   ) async {
     final res = await api.register(fullName.trim(), email.trim(), password);
+    if (_isConnectionError(res.error)) {
+      return registerAccount(fullName, email, password);
+    }
     if (res.error != null || res.user == null) {
       return res.error ?? 'Could not create account.';
     }
@@ -531,6 +542,10 @@ class AppState extends ChangeNotifier {
   /// Signs in directly as a guest from the backend database into `/course`.
   Future<String?> guestSignInAsync() async {
     final res = await api.guestLogin();
+    if (_isConnectionError(res.error)) {
+      signIn('hamza');
+      return null;
+    }
     if (res.error != null || res.user == null) {
       return res.error ?? 'Guest access unavailable.';
     }
@@ -546,6 +561,9 @@ class AppState extends ChangeNotifier {
   /// Sends a forgot-password check to the backend API.
   Future<String?> requestPasswordResetAsync(String identifier) async {
     final err = await api.forgotPassword(identifier.trim());
+    if (_isConnectionError(err)) {
+      return requestPasswordReset(identifier);
+    }
     if (err != null) return err;
     toast('Password reset instructions sent');
     return null;
@@ -1041,6 +1059,101 @@ class AppState extends ChangeNotifier {
     };
 
     final res = await api.createTask(payload);
+    if (_isConnectionError(res.error)) {
+      final id = 't${DateTime.now().millisecondsSinceEpoch}';
+      final subs = <Subtask>[];
+      final parentTeams = <String>[];
+      if (isTree) {
+        for (final sd in c.subtasks) {
+          if (sd.title.trim().isEmpty) continue;
+          final deptId = Seed.teams.containsKey(sd.team) ? sd.team : c.team;
+          final deptLeaders = leadersForTeam(deptId);
+          final resolvedLeaderId =
+              deptLeaders.any((p) => p.id == sd.leaderId)
+                  ? sd.leaderId
+                  : (deptLeaders.isNotEmpty
+                      ? deptLeaders.first.id
+                      : (Seed.teams[deptId]?.lead ?? ''));
+          final effectiveDue = sd.due.isNotEmpty ? sd.due : c.due;
+          if (!parentTeams.contains(deptId)) parentTeams.add(deptId);
+          subs.add(
+            Subtask(
+              id: 's${subs.length + 1}',
+              title: sd.title.trim(),
+              desc: sd.desc.trim().isEmpty ? 'No description yet.' : sd.desc.trim(),
+              team: deptId,
+              leaderId: resolvedLeaderId,
+              due: effectiveDue,
+              deadline: fmtDue(effectiveDue),
+              priority: sd.priority,
+              assignee: '',
+              status: 'assigned_to_leader',
+            ),
+          );
+        }
+        if (parentTeams.isEmpty) parentTeams.add(c.team);
+      }
+      final parentTeam = isTree ? parentTeams.first : c.team;
+      tasks.insert(
+        0,
+        Task(
+          id: id,
+          type: isTree ? 'tree' : 'normal',
+          team: parentTeam,
+          title: c.title.trim(),
+          desc: c.desc.trim().isEmpty ? 'No description yet.' : c.desc.trim(),
+          assignee: null,
+          status: 'progress',
+          priority: c.priority,
+          deadline: fmtDue(c.due),
+          due: c.due,
+          image: 'assets/img/shoot-bookfair.jpg',
+          subtasks: subs,
+          teams: isTree ? parentTeams : const [],
+          comments: const [],
+          attachments: const [],
+        ),
+      );
+      if (isTree) {
+        for (var i = 0; i < subs.length; i++) {
+          final s = subs[i];
+          tasks.add(
+            Task(
+              id: '$id-${s.id}',
+              type: 'normal',
+              team: s.team,
+              title: s.title,
+              desc: s.desc,
+              assignee: null,
+              memberId: '',
+              leaderId: s.leaderId,
+              status: 'assigned_to_leader',
+              leaderStatus: 'none',
+              finalStatus: 'none',
+              priority: s.priority,
+              deadline: s.deadline,
+              due: s.due,
+              image: null,
+              subtasks: const [],
+              comments: const [],
+              attachments: const [],
+              parentId: id,
+              treePos: i + 1,
+            ),
+          );
+        }
+      }
+      compose = null;
+      taskSheet = null;
+      filter = 'all';
+      toast(
+        isTree
+            ? 'Tree task created — subtasks assigned to their Team Leaders'
+            : 'Task created — it is in the open pool',
+      );
+      go('/tasks');
+      return;
+    }
     if (res.error != null || res.tasks == null) {
       toast(res.error ?? 'Could not save task to database');
       return;
