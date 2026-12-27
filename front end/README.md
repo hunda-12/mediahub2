@@ -39,27 +39,20 @@ Once GitHub Pages is enabled in the repository settings (**Settings â†’ Pages â†
 ## Project Structure
 
 ```text
-lib/
-  main.dart                 entry point
-  app.dart                  app root, routing, overlays
-  theme/tokens.dart         centralized MediaHub palette & gradients
-  data/models.dart          Person, Team, Task, Subtask, Asset models
-  data/seed.dart            team definitions & library seed metadata
-  services/api_client.dart  HTTP client for the ASP.NET Core backend
-  state/app_state.dart      state management, Tree Task logic, API sync
-  screens/                  signin, home, tasks, create_task, task_detail,
-                            library, team, assistant, admin, requests,
-                            course, status, apply, profile
-backend/
-  MediaHub.Api.csproj       ASP.NET Core 9 Web API project
-  Program.cs                SQLite, CORS, JWT auth, static hosting
-  Data/AppDbContext.cs      EF Core DbContext (Users & Tasks tables)
-  Data/DbSeeder.cs          Seeds 1 account per role (admin/lead/member/guest)
-  Controllers/AuthController.cs   Login, register, guest, forgot-password, users
-  Controllers/TasksController.cs  CRUD & workflow endpoints for tasks/subtasks
-  Services/TokenService.cs  JWT token generator
-  wwwroot/login.html        Glassmorphic Login/Signup page served by ASP.NET
-docs/screenshots/           Desktop and mobile screenshots
+front end/
+  lib/
+    main.dart               entry point
+    app.dart                app root, routing, overlays
+    theme/, data/, screens/ Flutter app implementation
+  assets/, icons/           app images, fonts, and icons
+  prototype/                browser prototype
+  backend/
+    MediaHub.Api.csproj     ASP.NET Core 9 Web API project
+    Program.cs              SQLite, CORS, JWT auth, static hosting
+    Data/, Controllers/     database and API implementation
+  docs/screenshots/         Desktop and mobile screenshots
+.github/workflows/          GitHub Actions (kept at repository root)
+commits and github shit/    space for commit and GitHub notes
 ```
 
 ## Run Locally
@@ -67,7 +60,7 @@ docs/screenshots/           Desktop and mobile screenshots
 ### 1. Start the Backend (ASP.NET Core 9 + SQLite)
 
 ```powershell
-cd backend
+cd "front end/backend"
 dotnet run --urls http://127.0.0.1:5000
 ```
 
@@ -76,6 +69,7 @@ On first run, `mediahub.db` is created automatically with an empty `Tasks` table
 ### 2. Run the Flutter App
 
 ```powershell
+cd "front end"
 flutter pub get
 flutter run -d chrome
 ```
@@ -88,7 +82,9 @@ flutter build web --release
 
 ## Hosting as a Website
 
-This repository includes `.github/workflows/preview.yml`, which automatically builds Flutter Web (`--base-href /mediahub2/`) and deploys it to **GitHub Pages** whenever you push to `main`.
+This repository includes `../.github/workflows/preview.yml`, which automatically builds Flutter Web (`--base-href /mediahub2/`) and deploys it to **GitHub Pages** whenever you push to `main`.
+
+GitHub Pages only hosts the frontend. To save tasks and share them across accounts, deploy the ASP.NET backend with persistent database storage, then add a GitHub Actions repository variable named `MEDIAHUB_API_URL` with the backend's HTTPS base URL. The backend must allow the Pages origin in `Cors:AllowedOrigins`. Until that API is configured and reachable, task creation reports an error instead of creating a temporary task that disappears on sign-out.
 
 To activate the website:
 1. Open https://github.com/hunda-12/mediahub2/settings/pages

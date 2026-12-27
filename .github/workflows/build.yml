@@ -12,6 +12,9 @@ jobs:
   android:
     name: Android APK
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front end
     steps:
       - uses: actions/checkout@v4
 
@@ -25,8 +28,8 @@ jobs:
           channel: stable
           cache: true
 
-      # The repo keeps lib/, assets/ and this workflow; the platform folders are
-      # generated here so they always match the Flutter version in use.
+      # The Flutter project is in front end/; platform folders are generated
+      # there so they always match the Flutter version in use.
       - name: Generate the platform folders
         run: flutter create --platforms=android,windows --project-name media_hub --org com.mediahub .
 
@@ -69,18 +72,21 @@ jobs:
       # The build number is baked into the app so a copy can tell whether a
       # newer release exists; the release is tagged with the same number.
       - name: Build the APK
-        run: flutter build apk --release --dart-define=BUILD_NUMBER=${{ github.run_number }}
+        run: flutter build apk --release --dart-define=BUILD_NUMBER=${{ github.run_number }} --dart-define=API_BASE_URL=${{ vars.MEDIAHUB_API_URL }}
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
           name: media-hub-android
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: front end/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
   windows:
     name: Windows build
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: front end
     steps:
       - uses: actions/checkout@v4
 
@@ -105,7 +111,7 @@ jobs:
         run: flutter pub get
 
       - name: Build the Windows app
-        run: flutter build windows --release --dart-define=BUILD_NUMBER=${{ github.run_number }}
+        run: flutter build windows --release --dart-define=BUILD_NUMBER=${{ github.run_number }} --dart-define=API_BASE_URL=${{ vars.MEDIAHUB_API_URL }}
 
       - name: Zip the Windows build
         shell: pwsh
@@ -119,7 +125,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: media-hub-windows
-          path: media-hub-windows.zip
+          path: front end/media-hub-windows.zip
           if-no-files-found: error
 
   release:

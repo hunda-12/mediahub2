@@ -21,6 +21,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front end
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -51,10 +54,10 @@ jobs:
             done
           fi
       - run: flutter pub get
-      - run: flutter build web --release --base-href /mediahub2/
+      - run: flutter build web --release --base-href /mediahub2/ --dart-define=API_BASE_URL=${{ vars.MEDIAHUB_API_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: front end/build/web
 
   deploy:
     needs: build

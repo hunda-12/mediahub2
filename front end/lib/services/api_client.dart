@@ -6,7 +6,16 @@ import '../data/models.dart';
 
 /// Lightweight client for the ASP.NET Core MediaHub API (`backend/`).
 class ApiClient {
-  ApiClient({this.baseUrl = 'http://127.0.0.1:5000'});
+  ApiClient({String? baseUrl}) : baseUrl = _normalizeBaseUrl(baseUrl);
+
+  static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const _defaultBaseUrl = 'http://127.0.0.1:5000';
+
+  static String _normalizeBaseUrl(String? baseUrl) {
+    final configured = (baseUrl ?? _configuredBaseUrl).trim();
+    return (configured.isEmpty ? _defaultBaseUrl : configured)
+        .replaceFirst(RegExp(r'/+$'), '');
+  }
 
   final String baseUrl;
   String? token;

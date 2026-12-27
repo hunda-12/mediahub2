@@ -187,6 +187,8 @@ class AppState extends ChangeNotifier {
     final remoteTasks = await api.fetchTasks();
     if (remoteTasks != null) {
       _replaceTasks(remoteTasks);
+    } else {
+      toast('Could not load shared tasks. Check the backend connection.');
     }
     final remoteUsers = await api.fetchUsers();
     if (remoteUsers != null && remoteUsers.isNotEmpty) {
@@ -1059,101 +1061,6 @@ class AppState extends ChangeNotifier {
     };
 
     final res = await api.createTask(payload);
-    if (_isConnectionError(res.error)) {
-      final id = 't${DateTime.now().millisecondsSinceEpoch}';
-      final subs = <Subtask>[];
-      final parentTeams = <String>[];
-      if (isTree) {
-        for (final sd in c.subtasks) {
-          if (sd.title.trim().isEmpty) continue;
-          final deptId = Seed.teams.containsKey(sd.team) ? sd.team : c.team;
-          final deptLeaders = leadersForTeam(deptId);
-          final resolvedLeaderId =
-              deptLeaders.any((p) => p.id == sd.leaderId)
-                  ? sd.leaderId
-                  : (deptLeaders.isNotEmpty
-                      ? deptLeaders.first.id
-                      : (Seed.teams[deptId]?.lead ?? ''));
-          final effectiveDue = sd.due.isNotEmpty ? sd.due : c.due;
-          if (!parentTeams.contains(deptId)) parentTeams.add(deptId);
-          subs.add(
-            Subtask(
-              id: 's${subs.length + 1}',
-              title: sd.title.trim(),
-              desc: sd.desc.trim().isEmpty ? 'No description yet.' : sd.desc.trim(),
-              team: deptId,
-              leaderId: resolvedLeaderId,
-              due: effectiveDue,
-              deadline: fmtDue(effectiveDue),
-              priority: sd.priority,
-              assignee: '',
-              status: 'assigned_to_leader',
-            ),
-          );
-        }
-        if (parentTeams.isEmpty) parentTeams.add(c.team);
-      }
-      final parentTeam = isTree ? parentTeams.first : c.team;
-      tasks.insert(
-        0,
-        Task(
-          id: id,
-          type: isTree ? 'tree' : 'normal',
-          team: parentTeam,
-          title: c.title.trim(),
-          desc: c.desc.trim().isEmpty ? 'No description yet.' : c.desc.trim(),
-          assignee: null,
-          status: 'progress',
-          priority: c.priority,
-          deadline: fmtDue(c.due),
-          due: c.due,
-          image: 'assets/img/shoot-bookfair.jpg',
-          subtasks: subs,
-          teams: isTree ? parentTeams : const [],
-          comments: const [],
-          attachments: const [],
-        ),
-      );
-      if (isTree) {
-        for (var i = 0; i < subs.length; i++) {
-          final s = subs[i];
-          tasks.add(
-            Task(
-              id: '$id-${s.id}',
-              type: 'normal',
-              team: s.team,
-              title: s.title,
-              desc: s.desc,
-              assignee: null,
-              memberId: '',
-              leaderId: s.leaderId,
-              status: 'assigned_to_leader',
-              leaderStatus: 'none',
-              finalStatus: 'none',
-              priority: s.priority,
-              deadline: s.deadline,
-              due: s.due,
-              image: null,
-              subtasks: const [],
-              comments: const [],
-              attachments: const [],
-              parentId: id,
-              treePos: i + 1,
-            ),
-          );
-        }
-      }
-      compose = null;
-      taskSheet = null;
-      filter = 'all';
-      toast(
-        isTree
-            ? 'Tree task created — subtasks assigned to their Team Leaders'
-            : 'Task created — it is in the open pool',
-      );
-      go('/tasks');
-      return;
-    }
     if (res.error != null || res.tasks == null) {
       toast(res.error ?? 'Could not save task to database');
       return;

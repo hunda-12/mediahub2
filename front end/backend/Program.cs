@@ -14,13 +14,16 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddControllers();
 
-// CORS for local Flutter Web preview
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("MediaHubClient", policy =>
         policy.SetIsOriginAllowed(origin =>
                 Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
-                (uri.Host == "localhost" || uri.Host == "127.0.0.1"))
+                (uri.Host == "localhost" ||
+                 uri.Host == "127.0.0.1" ||
+                 allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)))
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials());
